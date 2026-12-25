@@ -1,0 +1,23 @@
+{
+  "institution": {
+    "name": "Unidad Educativa Fiscal Juan León Mera",
+    "logo": "img/logoJLM.jpg"
+  },
+  "sheets": {
+    "academico": {
+      "sheetName": "Cronograma Escolar",
+      "url": "",
+      "columns": ["Actividad", "Fecha", "Responsable", "Observaciones"]
+    },
+    "civico": {
+      "sheetName": "Momentos Cívicos",
+      "url": "",
+      "columns": ["Evento", "Fecha", "Curso", "Responsable"]
+    },
+    "vicerrectorado": {
+      "sheetName": "Documentos",
+      "url": "",
+      "columns": ["Documento", "Periodo", "Estado", "Observaciones"]
+    }
+  }
+}

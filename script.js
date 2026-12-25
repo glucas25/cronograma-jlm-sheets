@@ -1,4 +1,5 @@
 let currentTab = 'academico';
+let appConfig;
 let cronogramas = {
     academico: [],
     civico: [],
@@ -21,13 +22,6 @@ const mockData = {
         { Documento: 'Calendario de evaluaciones (ejemplo)', Periodo: 'Quimestre 1 (muestra)', Estado: 'En revisión', Observaciones: 'Contenido ficticio' },
         { Documento: 'Guía para docentes (ejemplo)', Periodo: 'Año lectivo (muestra)', Estado: 'Disponible para consulta', Observaciones: 'Contenido ficticio' }
     ]
-};
-
-// URLs específicas para cada hoja de Google Sheets
-const sheetUrls = {
-    academico: '',
-    civico: '',
-    vicerrectorado: ''
 };
 
 // Configurar eventos cuando el DOM esté listo
@@ -56,23 +50,40 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('touchstart', handleTabChange, { passive: false });
     });
 
-    // Cargar datos iniciales
-    loadData();
+    loadConfig()
+        .then(loadData)
+        .catch(error => showError(`No se pudo cargar config.json: ${error.message}`));
 });
 
+async function loadConfig() {
+    const response = await fetch('config.json');
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+    }
+
+    appConfig = await response.json();
+    const institutionName = appConfig.institution.name;
+    document.title = institutionName;
+    document.getElementById('institution-name').textContent = institutionName;
+    const logo = document.getElementById('institution-logo');
+    logo.src = appConfig.institution.logo;
+    logo.alt = `Logo ${institutionName}`;
+}
+
 async function loadData() {
-    const url = sheetUrls[currentTab];
+    const tab = currentTab;
+    const sheet = appConfig.sheets[tab];
     
-    if (!url) {
-        cronogramas[currentTab] = mockData[currentTab];
-        renderTable(true);
+    if (!sheet.url) {
+        cronogramas[tab] = mockData[tab];
+        renderTable(true, tab);
         return;
     }
 
     showLoading();
 
     try {
-        const response = await fetch(url);
+        const response = await fetch(sheet.url);
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -98,6 +109,12 @@ async function loadData() {
                     return cleanRow;
                 });
 
+                const missingColumns = sheet.columns.filter(column => !Object.hasOwn(cleanData[0] || {}, column));
+                if (missingColumns.length > 0) {
+                    showError(`La hoja "${sheet.sheetName}" no contiene estas columnas: ${missingColumns.join(', ')}.`);
+                    return;
+                }
+
                 // Filtrar filas vacías
                 const filteredData = cleanData.filter(row => {
                     return Object.values(row).some(value => 
@@ -105,8 +122,10 @@ async function loadData() {
                     );
                 });
                 
-                cronogramas[currentTab] = filteredData;
-                renderTable();
+                cronogramas[tab] = filteredData;
+                if (currentTab === tab) {
+                    renderTable(false, tab);
+                }
             },
             error: function(error) {
                 showError('Error al procesar los datos: ' + error.message);
@@ -140,8 +159,8 @@ function showError(message) {
     `;
 }
 
-function renderTable(isDemo = false) {
-    const data = cronogramas[currentTab];
+function renderTable(isDemo = false, tab = currentTab) {
+    const data = cronogramas[tab];
     const content = document.getElementById('content');
 
     if (!data || data.length === 0) {
@@ -149,7 +168,7 @@ function renderTable(isDemo = false) {
             <div class="empty-state">
                 <div style="font-size: 4rem; margin-bottom: 20px;">📋</div>
                 <h3>No hay datos disponibles</h3>
-                <p>No se encontraron datos en la hoja ${currentTab}. Verifica que la hoja contenga información.</p>
+                <p>No se encontraron datos en la hoja ${appConfig.sheets[tab].sheetName}.</p>
             </div>
         `;
         return;
@@ -157,12 +176,13 @@ function renderTable(isDemo = false) {
 
     let tableHtml = '';
     
-    if (currentTab === 'academico') {
-        tableHtml = renderAcademicoTable(data);
-    } else if (currentTab === 'civico') {
-        tableHtml = renderCivicoTable(data);
-    } else if (currentTab === 'vicerrectorado') {
-        tableHtml = renderVicerrectoradoTable(data);
+    const columns = appConfig.sheets[tab].columns;
+    if (tab === 'academico') {
+        tableHtml = renderAcademicoTable(data, columns);
+    } else if (tab === 'civico') {
+        tableHtml = renderCivicoTable(data, columns);
+    } else if (tab === 'vicerrectorado') {
+        tableHtml = renderVicerrectoradoTable(data, columns);
     }
 
     content.innerHTML = `
@@ -175,9 +195,7 @@ function renderTable(isDemo = false) {
     `;
 }
 
-function renderAcademicoTable(data) {
-    // Detectar las columnas disponibles
-    const availableColumns = Object.keys(data[0] || {}).filter(key => key.trim() !== '');
+function renderAcademicoTable(data, availableColumns) {
     
     if (availableColumns.length === 0) {
         return `<div class="empty-state"><p>No se detectaron columnas válidas en los datos.</p></div>`;
@@ -210,10 +228,10 @@ function renderAcademicoTable(data) {
     return html;
 }
 
-function renderCivicoTable(data) {
-    return renderAcademicoTable(data); // Reutilizar la misma función para mantener consistencia
+function renderCivicoTable(data, columns) {
+    return renderAcademicoTable(data, columns); // Reutilizar la misma función para mantener consistencia
 }
 
-function renderVicerrectoradoTable(data) {
-    return renderAcademicoTable(data); // Reutilizar la misma función para mantener consistencia
+function renderVicerrectoradoTable(data, columns) {
+    return renderAcademicoTable(data, columns); // Reutilizar la misma función para mantener consistencia
 }
