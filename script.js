@@ -5,6 +5,24 @@ let cronogramas = {
     vicerrectorado: []
 };
 
+const mockData = {
+    academico: [
+        { Actividad: 'Inicio del año lectivo (ejemplo)', Fecha: '2026-09-01', Responsable: 'Equipo directivo', Observaciones: 'Dato ficticio de demostración' },
+        { Actividad: 'Evaluación diagnóstica (ejemplo)', Fecha: '2026-09-07', Responsable: 'Docentes', Observaciones: 'Primera semana de clases' },
+        { Actividad: 'Reunión con familias (ejemplo)', Fecha: '2026-09-18', Responsable: 'Tutores de curso', Observaciones: 'Horario por confirmar' }
+    ],
+    civico: [
+        { Evento: 'Acto cívico de bienvenida (ejemplo)', Fecha: '2026-09-07', Curso: 'Octavo año (muestra)', Responsable: 'Área de Estudios Sociales' },
+        { Evento: 'Izada de la bandera (ejemplo)', Fecha: '2026-10-12', Curso: 'Noveno año (muestra)', Responsable: 'Área de Lengua y Literatura' },
+        { Evento: 'Conmemoración institucional (ejemplo)', Fecha: '2026-11-03', Curso: 'Décimo año (muestra)', Responsable: 'Consejo estudiantil' }
+    ],
+    vicerrectorado: [
+        { Documento: 'Planificación semanal (ejemplo)', Periodo: 'Semana 1 (muestra)', Estado: 'Disponible para consulta', Observaciones: 'Contenido ficticio' },
+        { Documento: 'Calendario de evaluaciones (ejemplo)', Periodo: 'Quimestre 1 (muestra)', Estado: 'En revisión', Observaciones: 'Contenido ficticio' },
+        { Documento: 'Guía para docentes (ejemplo)', Periodo: 'Año lectivo (muestra)', Estado: 'Disponible para consulta', Observaciones: 'Contenido ficticio' }
+    ]
+};
+
 // URLs específicas para cada hoja de Google Sheets
 const sheetUrls = {
     academico: '',
@@ -46,7 +64,8 @@ async function loadData() {
     const url = sheetUrls[currentTab];
     
     if (!url) {
-        showError('URL no configurada para este cronograma.');
+        cronogramas[currentTab] = mockData[currentTab];
+        renderTable(true);
         return;
     }
 
@@ -121,7 +140,7 @@ function showError(message) {
     `;
 }
 
-function renderTable() {
+function renderTable(isDemo = false) {
     const data = cronogramas[currentTab];
     const content = document.getElementById('content');
 
@@ -147,6 +166,7 @@ function renderTable() {
     }
 
     content.innerHTML = `
+        ${isDemo ? '<div class="demo-notice">Vista de demostración: los datos mostrados son ficticios y no provienen de Google Sheets.</div>' : ''}
         <div class="table-container">
             <div class="table-wrapper">
                 ${tableHtml}
